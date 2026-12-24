@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Campus Life Bengaluru</title>
+    <meta
+      name="description"
+      content="Multiplayer 3D open-world campus life game around S-VYASA University Global City Campus, Bengaluru."
+    />
+    <link rel="stylesheet" href="/src/styles.css" />
+  </head>
+  <body>
+    <canvas id="game-canvas" aria-label="Campus Life Bengaluru 3D viewport"></canvas>
+
+    <!-- Toast feedback banner -->
+    <div id="toast-bar" class="toast-bar hidden" role="status" aria-live="polite"></div>
+
+    <!-- Initial loading overlay -->
+    <div id="loading-overlay" class="loading-overlay" role="status" aria-live="polite">
+      <div class="loading-card">
+        <div class="loading-spinner"></div>
+        <h2>Loading Bengaluru Map…</h2>
+        <p id="loading-status">Fetching campus chunks around S-VYASA (12.91907° N, 77.50366° E)</p>
+      </div>
+    </div>
+
+    <!-- Render free-tier cold-start retry screen -->
+    <div id="wake-overlay" class="wake-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="wake-title">
+      <div class="wake-card">
+        <div class="loading-spinner wake-spinner"></div>
+        <h2 id="wake-title">Server is waking up…</h2>
+        <p class="wake-desc">
+          Free-tier servers sleep after 15 minutes idle and can take 20–50 seconds to resume. Your progress is safe in
+          Supabase (no files are stored on disk).
+        </p>
+        <p id="wake-status" class="wake-status mono">Checking server health…</p>
+        <div class="wake-actions">
+          <button id="wake-retry-btn" class="primary-btn" type="button">Retry Now</button>
+          <button id="wake-dismiss-btn" class="secondary-btn" type="button">Explore Offline Preview</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Auth + Room Lobby Modal -->
+    <div id="lobby-overlay" class="lobby-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="lobby-title">
+      <div class="lobby-card">
+        <div class="lobby-brand">
+          <h2 id="lobby-title">Campus Life Bengaluru</h2>
+          <span class="phase-tag">v1.0 · Bengaluru</span>
+        </div>
+        <p class="lobby-sub">Spawn in Hostel Room 204, attend S-VYASA, grab food on Mysore Road &amp; visit Vayu Motors Studio.</p>
+
+        <div id="lobby-alert" class="lobby-alert hidden" role="alert"></div>
+
+        <div id="auth-box" class="auth-box hidden">
+          <div id="auth-tabs" class="auth-tabs">
+            <button id="auth-tab-signin" class="auth-tab active" type="button">Sign In</button>
+            <button id="auth-tab-signup" class="auth-tab" type="button">Create Account</button>
+          </div>
+          <form id="auth-form" class="auth-form">
+            <input id="auth-email-input" class="text-input" type="email" placeholder="you@svyasa.edu.in" autocomplete="email" required />
+            <input id="auth-password-input" class="text-input" type="password" placeholder="Password (min 6 chars)" autocomplete="current-password" minlength="6" required />
+            <button id="auth-submit-btn" class="primary-btn full" type="submit">Sign In</button>
+          </form>
+        </div>
+
+        <div id="signed-in-bar" class="signed-in-bar hidden">
+          <span id="signed-in-email" class="mono"></span>
+          <button id="signout-btn" class="mini-btn danger" type="button">Sign out</button>
+        </div>
+
+        <div id="room-entry-box">
+          <label class="field-label" for="player-name-input">Your display name</label>
+          <input id="player-name-input" class="text-input" type="text" maxlength="20" placeholder="e.g. Aarav" autocomplete="nickname" />
+
+          <div class="lobby-actions-row">
+            <button id="create-room-btn" class="primary-btn full" type="button">Create New Room</button>
+          </div>
+
+          <div class="lobby-divider"><span>or join with a 6-character code</span></div>
+
+          <form id="join-room-form" class="join-row">
+            <input id="room-code-input" class="text-input code-input mono" type="text" maxlength="6" placeholder="AB3K9Z" autocomplete="off" />
+            <button id="join-room-btn" class="secondary-btn" type="submit">Join Room</button>
+          </form>
+
+          <button id="reconnect-btn" class="ghost-btn hidden" type="button">Reconnect to previous room</button>
+          <button id="solo-play-btn" class="ghost-btn" type="button">Explore Solo (Offline Preview)</button>
+        </div>
+
+        <p id="lobby-footnote" class="lobby-footnote">Guest mode (<code>OFFLINE=true</code>) · In-memory autosave active (60s + events).</p>
+      </div>
+    </div>
+
+    <!-- Top HUD -->
+    <header class="hud-top">
+      <div class="brand-stack">
+        <div class="brand-card">
+          <div class="brand-title-row">
+            <h1 class="brand-title">Campus Life Bengaluru</h1>
+            <span class="phase-tag">v1.0 · Phase 8</span>
+          </div>
+          <div class="brand-meta">
+            <span id="area-label" class="area-pill">Student Hostel</span>
+            <span class="meta-sep">•</span>
+            <span id="server-status" class="status-dot-wrap" role="status">
+              <span class="status-dot checking" id="server-dot"></span>
+              <span id="server-label">Checking…</span>
+            </span>
+            <span class="meta-sep">•</span>
+            <span id="fps-readout" class="mono">-- FPS</span>
+          </div>
+        </div>
+
+        <div class="hud-sub-pills">
+          <button id="clock-pill" class="clock-pill" type="button" title="View class timetable">
+            <strong id="clock-time" class="mono">8:45 AM</strong>
+            <span class="meta-sep">•</span>
+            <span id="clock-slot">Morning Routine</span>
+          </button>
+
+          <button id="bag-btn" class="bag-pill" type="button" title="Open Inventory (I)">
+            Bag <span id="bag-count" class="mono">0</span>
+          </button>
+
+          <span class="bag-pill" title="Completed faculty quizzes & mini-tasks">
+            Quests <span id="quest-count" class="mono">0/6</span>
+          </span>
+
+          <button id="avatar-btn" class="bag-pill" type="button" title="Customize 3D character">
+            Avatar
+          </button>
+        </div>
+
+        <div id="room-badge" class="room-badge hidden">
+          <span class="room-code-label">ROOM</span>
+          <strong id="room-code-text" class="room-code-val mono">------</strong>
+          <button id="copy-code-btn" class="mini-btn" type="button">Copy</button>
+          <span class="meta-sep">•</span>
+          <span id="room-count-text" class="mono">1/4</span>
+          <button id="leave-room-btn" class="mini-btn danger" type="button">Leave</button>
+        </div>
+      </div>
+
+      <div class="hud-top-right">
+        <div class="stats-strip" aria-label="Player stats">
+          <div class="stat-pill">
+            <span class="stat-label">Energy</span>
+            <div class="stat-bar"><div class="stat-fill energy" id="stat-energy-bar" style="width: 100%"></div></div>
+            <span class="stat-val mono" id="stat-energy-val">100</span>
+          </div>
+          <div class="stat-pill">
+            <span class="stat-label">Hunger</span>
+            <div class="stat-bar"><div class="stat-fill hunger" id="stat-hunger-bar" style="width: 82%"></div></div>
+            <span class="stat-val mono" id="stat-hunger-val">82</span>
+          </div>
+          <div class="stat-pill compact">
+            <span class="stat-label">Wallet</span>
+            <span class="stat-val money mono" id="stat-money-val">₹500</span>
+          </div>
+          <div class="stat-pill compact">
+            <span class="stat-label">Att.</span>
+            <span class="stat-val mono" id="stat-att-val">75%</span>
+          </div>
+          <div class="stat-pill compact">
+            <span class="stat-label">XP</span>
+            <span class="stat-val mono" id="stat-xp-val">0</span>
+          </div>
+        </div>
+
+        <aside class="minimap-panel" aria-label="Minimap and fast travel">
+          <canvas id="minimap-canvas" width="168" height="168" class="minimap-canvas"></canvas>
+          <div class="fast-travel-head">Fast Travel</div>
+          <div id="fast-travel-list" class="fast-travel-list"></div>
+          <div class="chunk-meta mono" id="chunk-readout">Chunks: --</div>
+        </aside>
+      </div>
+    </header>
+
+    <!-- Center interaction prompt -->
+    <div id="interact-prompt" class="interact-prompt hidden" role="status" aria-live="polite">
+      <kbd>E</kbd>
+      <span id="interact-prompt-text">Interact</span>
+    </div>
+
+    <!-- Bottom HUD -->
+    <footer class="hud-bottom">
+      <div class="controls-card">
+        <div class="controls-header">
+          <span>Controls</span>
+          <span id="action-badge" class="action-badge">Idle</span>
+        </div>
+        <div class="controls-grid">
+          <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Walk</span>
+          <span><kbd>Shift</kbd> Run</span>
+          <span><kbd>Drag</kbd> Orbit</span>
+          <span><kbd>E</kbd> Interact</span>
+          <span><kbd>I</kbd> Bag</span>
+          <span><kbd>R</kbd> Reset</span>
+        </div>
+        <div class="telemetry-row mono">
+          <span id="pos-readout">12.91844° N, 77.50232° E</span>
+          <span id="speed-readout">0.0 m/s</span>
+        </div>
+      </div>
+
+      <div id="chat-panel" class="chat-panel hidden">
+        <div class="chat-header">Proximity Chat · 35 m</div>
+        <div id="chat-log" class="chat-log" aria-live="polite"></div>
+        <form id="chat-form" class="chat-form">
+          <input id="chat-input" class="chat-input" type="text" maxlength="180" placeholder="Talk to nearby friends…" autocomplete="off" />
+          <button type="submit" class="mini-btn primary">Send</button>
+        </form>
+      </div>
+
+      <div class="attribution-badge" id="osm-attribution">
+        © OpenStreetMap contributors
+      </div>
+    </footer>
+
+    <!-- Reusable Modal (Info / Shop / Inventory / Car Specs / Timetable) -->
+    <div id="info-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="info-modal-title">
+      <div class="modal-card">
+        <div class="modal-head">
+          <h2 id="info-modal-title">Details</h2>
+          <button id="info-modal-close" class="icon-btn" type="button" aria-label="Close dialog">×</button>
+        </div>
+        <p id="info-modal-body" class="modal-body"></p>
+        <div id="info-modal-extra" class="modal-extra"></div>
+        <div class="modal-actions">
+          <button id="info-modal-ok" class="primary-btn" type="button">Close</button>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

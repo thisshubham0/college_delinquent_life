@@ -1,0 +1,46 @@
+{
+  "quizzes": {
+    "web_dev_quiz": {
+      "title": "Web Development Quiz",
+      "correctIndices": [1, 1, 2, 1],
+      "passScore": 75,
+      "rewardXp": 80,
+      "rewardMoney": 120,
+      "rewardAttendance": 10
+    },
+    "java_oop_quiz": {
+      "title": "Java Basics & OOP Quiz",
+      "correctIndices": [1, 0, 0, 0],
+      "passScore": 75,
+      "rewardXp": 80,
+      "rewardMoney": 120,
+      "rewardAttendance": 10
+    }
+  },
+  "miniTasks": {
+    "hostel_routine_task": {
+      "title": "Morning Hostel Check-In",
+      "correctIndex": 0,
+      "rewardXp": 20,
+      "rewardMoney": 40
+    },
+    "web_dev_task": {
+      "title": "Fix the Centering Snippet",
+      "correctIndex": 0,
+      "rewardXp": 40,
+      "rewardMoney": 60
+    },
+    "java_oop_task": {
+      "title": "Complete the Java Inheritance Line",
+      "correctIndex": 0,
+      "rewardXp": 40,
+      "rewardMoney": 60
+    },
+    "showroom_tour_task": {
+      "title": "Vayu Motors Quick Trivia",
+      "correctIndex": 0,
+      "rewardXp": 30,
+      "rewardMoney": 50
+    }
+  }
+}

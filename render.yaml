@@ -1,0 +1,37 @@
+# Render Blueprint for Campus Life Bengaluru
+# Single free web service serving both the built Vite client and Colyseus WebSocket server.
+# NEVER put real Supabase secrets in this file — enter them in the Render Dashboard.
+services:
+  - type: web
+    name: campus-life-bengaluru
+    runtime: node
+    plan: free
+    region: singapore
+    autoDeploy: true
+    buildCommand: npm install && npm run build
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: 22.14.0
+      # Keep OFFLINE=true for instant guest mode without Supabase,
+      # or set OFFLINE=false after adding your Supabase credentials below.
+      - key: OFFLINE
+        value: "true"
+      # Server-only Supabase credentials (enter in Render Dashboard; never commit)
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_ANON_KEY
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      # Public Vite client variables (baked into client/dist during npm run build)
+      - key: VITE_SUPABASE_URL
+        sync: false
+      - key: VITE_SUPABASE_ANON_KEY
+        sync: false
+      # Leave empty for single-port deployment (uses same origin + wss:// automatically)
+      - key: VITE_GAME_SERVER_URL
+        value: ""

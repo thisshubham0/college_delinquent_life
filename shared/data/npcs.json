@@ -1,0 +1,422 @@
+[
+  {
+    "id": "warden_ramesh",
+    "name": "Ramesh Warden",
+    "role": "Hostel Warden",
+    "type": "warden",
+    "locationId": "hostel",
+    "offsetX": 3.4,
+    "offsetZ": 3.2,
+    "yaw": -2.4,
+    "appearance": {
+      "shirtColor": 5535061,
+      "pantsColor": 3487039,
+      "skinColor": 13143412,
+      "hairColor": 2433315,
+      "backpackColor": 4671303
+    },
+    "schedule": {
+      "startHour": 6,
+      "endHour": 22,
+      "label": "Hostel Block Desk"
+    },
+    "dialogueStartId": "greet",
+    "dialogue": {
+      "greet": {
+        "id": "greet",
+        "text": "Good morning! Remember to keep your energy up before heading to S-VYASA. Classes start at 9:00 AM sharp.",
+        "choices": [
+          { "label": "Any hostel rules I should know?", "nextNodeId": "rules" },
+          { "label": "Give me a quick routine check-in", "action": "start_task", "refId": "hostel_routine_task" },
+          { "label": "Thanks, I'll head out!", "action": "close" }
+        ]
+      },
+      "rules": {
+        "id": "rules",
+        "text": "Rest on your bed to recharge energy, grab breakfast from Sunrise Kiosk, and try to be back around 9:00 PM curfew.",
+        "choices": [
+          { "label": "Start routine check-in", "action": "start_task", "refId": "hostel_routine_task" },
+          { "label": "Got it, thank you!", "action": "close" }
+        ]
+      }
+    },
+    "miniTask": {
+      "id": "hostel_routine_task",
+      "title": "Morning Hostel Check-In",
+      "prompt": "Which combination keeps you ready for both morning Web Development and Java classes?",
+      "options": [
+        "Rest in bed (energy), eat breakfast (hunger), and head to campus before 9:00 AM",
+        "Skip breakfast and run non-stop across Mysore Road",
+        "Stay logged out until curfew"
+      ],
+      "rewardXp": 20,
+      "rewardMoney": 40
+    }
+  },
+  {
+    "id": "staff_canteen_suresh",
+    "name": "Suresh Anna",
+    "role": "Global Bite Canteen",
+    "type": "stall_owner",
+    "locationId": "college",
+    "offsetX": 5.8,
+    "offsetZ": -2.4,
+    "yaw": -1.2,
+    "appearance": {
+      "shirtColor": 13130290,
+      "pantsColor": 2962755,
+      "skinColor": 12618348,
+      "hairColor": 2104091,
+      "backpackColor": 9395240
+    },
+    "schedule": {
+      "startHour": 7.5,
+      "endHour": 19,
+      "label": "Campus Canteen Counter"
+    },
+    "shopId": "canteen",
+    "dialogueStartId": "greet",
+    "dialogue": {
+      "greet": {
+        "id": "greet",
+        "text": "Hot dosa, idli vada, and frothy filter kaapi ready! What can I get you between lectures?",
+        "choices": [
+          { "label": "Open Canteen Menu", "action": "open_shop", "refId": "canteen" },
+          { "label": "What's your student special?", "nextNodeId": "special" },
+          { "label": "Maybe later!", "action": "close" }
+        ]
+      },
+      "special": {
+        "id": "special",
+        "text": "Ghee Roast Masala Dosa with Filter Kaapi is the undisputed S-VYASA morning fuel.",
+        "choices": [
+          { "label": "Show me the menu", "action": "open_shop", "refId": "canteen" },
+          { "label": "Thanks Anna!", "action": "close" }
+        ]
+      }
+    }
+  },
+  {
+    "id": "student_priya",
+    "name": "Priya",
+    "role": "CS Senior",
+    "type": "student",
+    "locationId": "college",
+    "offsetX": -2.4,
+    "offsetZ": 3.4,
+    "yaw": 0.4,
+    "appearance": {
+      "shirtColor": 3499678,
+      "pantsColor": 3095631,
+      "skinColor": 14197628,
+      "hairColor": 1972245,
+      "backpackColor": 13602854
+    },
+    "schedule": {
+      "startHour": 8.5,
+      "endHour": 17.5,
+      "label": "Campus Courtyard"
+    },
+    "dialogueStartId": "greet",
+    "dialogue": {
+      "greet": {
+        "id": "greet",
+        "text": "Hey! If you're prepping for quizzes, talk to Deepak Gowda Sir for Web Dev and Ankur Raj Sir for Java right over here.",
+        "choices": [
+          { "label": "Where's the best hangout after class?", "nextNodeId": "hangout" },
+          { "label": "Thanks for the tip!", "action": "close" }
+        ]
+      },
+      "hangout": {
+        "id": "hangout",
+        "text": "Hit Fast Travel → Food Street for chai & rolls, or check out the new EVs at Vayu Motors Studio on Mysore Road!",
+        "choices": [
+          { "label": "Sounds awesome!", "action": "close" }
+        ]
+      }
+    }
+  },
+  {
+    "id": "faculty_deepak_gowda",
+    "name": "Deepak Gowda Sir",
+    "role": "Web Development Faculty",
+    "type": "faculty",
+    "locationId": "college",
+    "offsetX": -5.8,
+    "offsetZ": -2.2,
+    "yaw": 0.65,
+    "appearance": {
+      "shirtColor": 3102058,
+      "pantsColor": 2634556,
+      "skinColor": 13607798,
+      "hairColor": 2038300,
+      "backpackColor": 3882047
+    },
+    "schedule": {
+      "startHour": 9,
+      "endHour": 17,
+      "label": "S-VYASA Academic Block"
+    },
+    "dialogueStartId": "greet",
+    "dialogue": {
+      "greet": {
+        "id": "greet",
+        "text": "Namaskara! Welcome to Web Development. Ready to sharpen your HTML, CSS, and JavaScript fundamentals today?",
+        "choices": [
+          { "label": "Take Web Dev Quiz (HTML/CSS/JS)", "action": "start_quiz", "refId": "web_dev_quiz" },
+          { "label": "Try Web Dev Mini-Task", "action": "start_task", "refId": "web_dev_task" },
+          { "label": "Share a quick study tip", "nextNodeId": "tip" },
+          { "label": "I'll come back after revising", "action": "close" }
+        ]
+      },
+      "tip": {
+        "id": "tip",
+        "text": "Always master semantic HTML first, then clean Flexbox/Grid layouts, and keep JavaScript state predictable before reaching for frameworks.",
+        "choices": [
+          { "label": "Take the Web Dev Quiz now", "action": "start_quiz", "refId": "web_dev_quiz" },
+          { "label": "Thank you, Sir!", "action": "close" }
+        ]
+      }
+    },
+    "quiz": {
+      "id": "web_dev_quiz",
+      "title": "Web Development Quiz",
+      "subject": "HTML, CSS & JavaScript",
+      "passScore": 75,
+      "rewardXp": 80,
+      "rewardMoney": 120,
+      "rewardAttendance": 10,
+      "questions": [
+        {
+          "id": "wd1",
+          "prompt": "Which HTML element best represents the primary navigation links on a page?",
+          "options": ["<div>", "<nav>", "<section>", "<aside>"]
+        },
+        {
+          "id": "wd2",
+          "prompt": "Which CSS property aligns flex items along the main axis?",
+          "options": ["align-items", "justify-content", "grid-template", "z-index"]
+        },
+        {
+          "id": "wd3",
+          "prompt": "What is the result of `typeof null` in JavaScript?",
+          "options": ["\"null\"", "\"undefined\"", "\"object\"", "\"boolean\""]
+        },
+        {
+          "id": "wd4",
+          "prompt": "Which array method returns a NEW array containing only items that match a predicate?",
+          "options": [".forEach()", ".filter()", ".push()", ".sort()"]
+        }
+      ]
+    },
+    "miniTask": {
+      "id": "web_dev_task",
+      "title": "Fix the Centering Snippet",
+      "prompt": "Choose the missing CSS declaration to center the card both horizontally and vertically:",
+      "codeSnippet": ".center {\n  display: flex;\n  justify-content: center;\n  /* ___ missing line ___ */\n}",
+      "options": [
+        "align-items: center;",
+        "text-decoration: center;",
+        "float: middle;",
+        "display: block;"
+      ],
+      "rewardXp": 40,
+      "rewardMoney": 60
+    }
+  },
+  {
+    "id": "faculty_ankur_raj",
+    "name": "Ankur Raj Sir",
+    "role": "Java & OOP Faculty",
+    "type": "faculty",
+    "locationId": "college",
+    "offsetX": -8.8,
+    "offsetZ": -1.4,
+    "yaw": 0.95,
+    "appearance": {
+      "shirtColor": 3894876,
+      "pantsColor": 2436916,
+      "skinColor": 13477234,
+      "hairColor": 1972245,
+      "backpackColor": 5267048
+    },
+    "schedule": {
+      "startHour": 10.5,
+      "endHour": 17.5,
+      "label": "S-VYASA Academic Block"
+    },
+    "dialogueStartId": "greet",
+    "dialogue": {
+      "greet": {
+        "id": "greet",
+        "text": "Good to see you in class! Strong Java basics and Object-Oriented design will help you build clean backend systems.",
+        "choices": [
+          { "label": "Take Java & OOP Quiz", "action": "start_quiz", "refId": "java_oop_quiz" },
+          { "label": "Try Java Mini-Task", "action": "start_task", "refId": "java_oop_task" },
+          { "label": "Ask about OOP pillars", "nextNodeId": "pillars" },
+          { "label": "See you in lecture, Sir", "action": "close" }
+        ]
+      },
+      "pillars": {
+        "id": "pillars",
+        "text": "Focus on the four pillars: Encapsulation, Inheritance, Polymorphism, and Abstraction. Think carefully about *why* a class hides its internal state.",
+        "choices": [
+          { "label": "I'm ready for the Java Quiz!", "action": "start_quiz", "refId": "java_oop_quiz" },
+          { "label": "Thank you, Sir!", "action": "close" }
+        ]
+      }
+    },
+    "quiz": {
+      "id": "java_oop_quiz",
+      "title": "Java Basics & OOP Quiz",
+      "subject": "Java & Object-Oriented Design",
+      "passScore": 75,
+      "rewardXp": 80,
+      "rewardMoney": 120,
+      "rewardAttendance": 10,
+      "questions": [
+        {
+          "id": "jv1",
+          "prompt": "Which keyword is used in Java so one class inherits from another class?",
+          "options": ["implements", "extends", "imports", "overrides"]
+        },
+        {
+          "id": "jv2",
+          "prompt": "Which OOP principle hides internal fields behind private access and public methods?",
+          "options": ["Encapsulation", "Overloading", "Recursion", "Casting"]
+        },
+        {
+          "id": "jv3",
+          "prompt": "In Java, which method signature serves as the standard program entry point?",
+          "options": [
+            "public static void main(String[] args)",
+            "void start(String args)",
+            "public int run()",
+            "static main()"
+          ]
+        },
+        {
+          "id": "jv4",
+          "prompt": "What does the `final` keyword do on a Java local variable or field?",
+          "options": [
+            "Prevents it from being reassigned",
+            "Makes it shared globally across threads",
+            "Deletes it during compilation",
+            "Allows multiple inheritance"
+          ]
+        }
+      ]
+    },
+    "miniTask": {
+      "id": "java_oop_task",
+      "title": "Complete the Java Inheritance Line",
+      "prompt": "Pick the valid class declaration so `Student` reuses `Person`:",
+      "codeSnippet": "class Person { String name; }\n\n// ___ missing line ___\n  String usn;\n}",
+      "options": [
+        "class Student extends Person {",
+        "class Student implements Person {",
+        "class Student inherits Person {",
+        "Student -> Person {"
+      ],
+      "rewardXp": 40,
+      "rewardMoney": 60
+    }
+  },
+  {
+    "id": "staff_foodstreet_kavya",
+    "name": "Kavya Akka",
+    "role": "RR Nagar Chai Adda",
+    "type": "stall_owner",
+    "locationId": "food-street",
+    "offsetX": -2.4,
+    "offsetZ": -2.0,
+    "yaw": 0.45,
+    "appearance": {
+      "shirtColor": 13926943,
+      "pantsColor": 4142126,
+      "skinColor": 14197628,
+      "hairColor": 2038300,
+      "backpackColor": 13130290
+    },
+    "schedule": {
+      "startHour": 11,
+      "endHour": 22,
+      "label": "Food Street Stall"
+    },
+    "shopId": "food-street",
+    "dialogueStartId": "greet",
+    "dialogue": {
+      "greet": {
+        "id": "greet",
+        "text": "Fresh masala chai, hot samosas, and paneer tikka rolls! Perfect break after coding labs.",
+        "choices": [
+          { "label": "Open Food Street Menu", "action": "open_shop", "refId": "food-street" },
+          { "label": "Try the evening rush tip", "nextNodeId": "rush" },
+          { "label": "Catch you later!", "action": "close" }
+        ]
+      },
+      "rush": {
+        "id": "rush",
+        "text": "Evening string lights come on after 6:00 PM — bring your friends from the hostel and hang out!",
+        "choices": [
+          { "label": "Open Menu", "action": "open_shop", "refId": "food-street" },
+          { "label": "Thanks Akka!", "action": "close" }
+        ]
+      }
+    }
+  },
+  {
+    "id": "staff_showroom_vikram",
+    "name": "Vikram",
+    "role": "Showroom Advisor",
+    "type": "showroom_staff",
+    "locationId": "showroom-hub",
+    "offsetX": -10.8,
+    "offsetZ": -9.5,
+    "yaw": 0.3,
+    "appearance": {
+      "shirtColor": 2379123,
+      "pantsColor": 2238252,
+      "skinColor": 13344365,
+      "hairColor": 1972245,
+      "backpackColor": 4671303
+    },
+    "schedule": {
+      "startHour": 10,
+      "endHour": 20,
+      "label": "Vayu Motors Studio"
+    },
+    "dialogueStartId": "greet",
+    "dialogue": {
+      "greet": {
+        "id": "greet",
+        "text": "Welcome to Vayu Motors Studio on Mysore Road! Feel free to walk around the Aero EV GT, Deccan Sprint R, and Nandi Trail AWD.",
+        "choices": [
+          { "label": "Can I test drive one today?", "nextNodeId": "nodrive" },
+          { "label": "Complete Showroom Trivia", "action": "start_task", "refId": "showroom_tour_task" },
+          { "label": "Just browsing, thanks!", "action": "close" }
+        ]
+      },
+      "nodrive": {
+        "id": "nodrive",
+        "text": "Our display models are viewing-only right now in v1 — press E beside any car to inspect its full range, price, and specs!",
+        "choices": [
+          { "label": "Take Showroom Trivia (+XP)", "action": "start_task", "refId": "showroom_tour_task" },
+          { "label": "Got it!", "action": "close" }
+        ]
+      }
+    },
+    "miniTask": {
+      "id": "showroom_tour_task",
+      "title": "Vayu Motors Quick Trivia",
+      "prompt": "Which display model on the floor is our zero-emission electric sedan with 510 km range?",
+      "options": [
+        "Vayu Aero EV GT",
+        "Deccan Sprint R",
+        "Nandi Trail AWD"
+      ],
+      "rewardXp": 30,
+      "rewardMoney": 50
+    }
+  }
+]
