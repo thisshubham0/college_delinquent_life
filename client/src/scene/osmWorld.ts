@@ -1,11 +1,16 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import {
+  CAMPUS_BENCH_DEFS,
   MAP_CONFIG,
+  buildBenchSeatNodes,
   clamp,
+  createBenchBoxCollider,
   getChunkCoord,
   getChunkKey,
   pointInFlatPolygon,
+  resolvePlayerPosition,
+  type BoxObstacle,
   type BuildingKind,
   type FastTravelPoint,
   type FlatCoords,
@@ -16,6 +21,7 @@ import {
   type MapManifest,
   type MapRoad,
   type RoadClass,
+  type SeatNode,
 } from '@campus-life/shared';
 
 import {
@@ -274,6 +280,8 @@ export class OsmWorld {
   readonly group = new THREE.Group();
   readonly skyDome: THREE.Mesh;
   readonly interactables: InteractableDef[] = [];
+  readonly boxObstacles: BoxObstacle[] = [];
+  readonly seatNodes: SeatNode[] = [];
   readonly glowMaterials: THREE.MeshStandardMaterial[] = [];
   private npcInstances: NpcWorldInstance[] = [];
   manifest: MapManifest | null = null;
@@ -386,6 +394,7 @@ export class OsmWorld {
 
   private buildCampusPlaza(cx: number, cz: number): void {
     const woodMat = new THREE.MeshStandardMaterial({ color: 0x8d5b34, roughness: 0.8 });
+    const cushionMat = new THREE.MeshStandardMaterial({ color: 0xd9c2a3, roughness: 0.92 });
     const ironMat = new THREE.MeshStandardMaterial({ color: 0x383d3f, roughness: 0.5, metalness: 0.45 });
     const stoneMat = new THREE.MeshStandardMaterial({ color: 0xe2d6c3, roughness: 0.9 });
 
@@ -394,37 +403,64 @@ export class OsmWorld {
     pad.receiveShadow = true;
     this.landmarkGroup.add(pad);
 
-    const benchOffsets: Array<[number, number, number, string]> = [
-      [-5.2, 0, Math.PI / 2, 'Campus West Bench'],
-      [5.2, 0, -Math.PI / 2, 'Campus East Bench'],
-    ];
-    for (let i = 0; i < benchOffsets.length; i++) {
-      const [ox, oz, yaw, label] = benchOffsets[i];
+    for (const def of CAMPUS_BENCH_DEFS) {
+      const benchX = cx + def.offsetX;
+      const benchZ = cz + def.offsetZ;
+
       const bench = new THREE.Group();
-      bench.position.set(cx + ox, 0.08, cz + oz);
-      bench.rotation.y = yaw;
-      const seat = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.1, 0.6), woodMat);
+      bench.position.set(benchX, 0.08, benchZ);
+      bench.rotation.y = def.yaw;
+      const seat = new THREE.Mesh(new THREE.BoxGeometry(def.width, 0.1, def.depth), woodMat);
       seat.position.y = 0.46;
       seat.castShadow = true;
-      const back = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.42, 0.08), woodMat);
+      seat.receiveShadow = true;
+      const back = new THREE.Mesh(new THREE.BoxGeometry(def.width, 0.42, 0.08), woodMat);
       back.position.set(0, 0.74, -0.24);
+      back.castShadow = true;
       const legL = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.46, 0.5), ironMat);
       legL.position.set(-0.82, 0.23, 0);
       const legR = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.46, 0.5), ironMat);
       legR.position.set(0.82, 0.23, 0);
       bench.add(seat, back, legL, legR);
+
+      // Visual seat cushion markers indicating the exact discrete snap spots on each bench
+      const usableWidth = Math.max(0, def.width - 1.06);
+      for (let slot = 0; slot < def.seatsPerBench; slot++) {
+        const localX =
+          def.seatsPerBench === 1
+            ? 0
+            : -usableWidth * 0.5 + (usableWidth * slot) / (def.seatsPerBench - 1);
+        const cushion = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.035, 0.42), cushionMat);
+        cushion.position.set(localX, 0.525, 0.05);
+        cushion.receiveShadow = true;
+        bench.add(cushion);
+      }
+
       this.landmarkGroup.add(bench);
 
-      this.interactables.push({
-        id: `campus-bench-${i}`,
-        kind: 'seat',
-        label,
-        prompt: `Sit on ${label}`,
-        x: cx + ox,
-        y: 0,
-        z: cz + oz,
-        seatYaw: yaw,
-      });
+      // Solid rotated box collider so characters cannot walk through the bench
+      this.boxObstacles.push(
+        createBenchBoxCollider(def.id, benchX, benchZ, def.width, def.depth, def.yaw, def.label)
+      );
+
+      // Register discrete non-overlapping seating nodes
+      const nodes = buildBenchSeatNodes(def, cx, cz);
+      for (const node of nodes) {
+        this.seatNodes.push(node);
+        this.interactables.push({
+          id: node.seatId,
+          benchId: node.benchId,
+          kind: 'seat',
+          label: node.benchLabel,
+          prompt: `Sit on ${node.benchLabel} (Spot ${node.slotIndex + 1})`,
+          x: node.x,
+          y: node.y,
+          z: node.z,
+          seatYaw: node.seatYaw,
+          standX: node.standX,
+          standZ: node.standZ,
+        });
+      }
     }
   }
 
@@ -740,9 +776,23 @@ export class OsmWorld {
     };
 
     if (hitsAny(rx, rz)) {
-      if (!hitsAny(rx, prevZ)) return { x: rx, z: prevZ };
-      if (!hitsAny(prevX, rz)) return { x: prevX, z: rz };
-      return { x: prevX, z: prevZ };
+      if (!hitsAny(rx, prevZ)) {
+        rz = prevZ;
+      } else if (!hitsAny(prevX, rz)) {
+        rx = prevX;
+      } else {
+        rx = prevX;
+        rz = prevZ;
+      }
+    }
+
+    // Push cleanly out of solid prop box colliders (campus benches)
+    if (this.boxObstacles.length > 0) {
+      const pushed = resolvePlayerPosition(rx, rz, radius, maxR, this.boxObstacles, []);
+      if (!hitsAny(pushed.x, pushed.z)) {
+        rx = pushed.x;
+        rz = pushed.z;
+      }
     }
 
     return { x: clamp(rx, -maxR, maxR), z: clamp(rz, -maxR, maxR) };

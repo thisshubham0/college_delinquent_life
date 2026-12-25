@@ -62,7 +62,9 @@ export const MAP_CONFIG = {
 export const MOVEMENT_CONFIG = {
   walkSpeed: 5.4,
   runSpeed: 10.5,
+  backwardSpeedFactor: 0.72,
   turnSpeed: 11.0,
+  characterTurnSpeed: 2.55,
   playerRadius: 0.42,
   interactRadius: 2.6,
   worldHalfSize: RADIUS_METERS - 150,
@@ -72,6 +74,9 @@ export const MOVEMENT_CONFIG = {
   cameraMinPitch: 0.14,
   cameraMaxPitch: 1.22,
   cameraHeightOffset: 1.5,
+  cameraFollowYawRate: 5.5,
+  cameraFollowPosRate: 8.2,
+  cameraFollowTargetRate: 11.0,
 } as const;
 
 export const STARTING_STATS = {

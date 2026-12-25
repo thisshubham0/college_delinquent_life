@@ -5,4 +5,5 @@ export * from './network.js';
 export * from './gameplay.js';
 export * from './npcTypes.js';
 export * from './avatar.js';
+export * from './seating.js';
 export * from './math.js';

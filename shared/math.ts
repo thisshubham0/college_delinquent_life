@@ -162,3 +162,70 @@ export function pointInFlatPolygon(px: number, pz: number, pts: readonly number[
   return inside;
 }
 
+export interface CharacterStepParams {
+  x: number;
+  z: number;
+  yaw: number;
+  /** +1 forward (W/Up), -1 backward (S/Down), 0 idle */
+  forwardInput: number;
+  /** +1 turn left (A/Left), -1 turn right (D/Right), 0 straight */
+  turnInput: number;
+  running: boolean;
+  dt: number;
+  walkSpeed: number;
+  runSpeed: number;
+  backwardSpeedFactor: number;
+  turnSpeed: number;
+}
+
+export interface CharacterStepResult {
+  nextX: number;
+  nextZ: number;
+  nextYaw: number;
+  moving: boolean;
+  turning: boolean;
+}
+
+/**
+ * Computes character-relative movement where W/S move along the character's facing direction
+ * (`+Z` forward in local rig space, rotated by `yaw`) and A/D rotate yaw left/right.
+ */
+export function computeCharacterRelativeStep(params: CharacterStepParams): CharacterStepResult {
+  const {
+    x,
+    z,
+    yaw,
+    forwardInput,
+    turnInput,
+    running,
+    dt,
+    walkSpeed,
+    runSpeed,
+    backwardSpeedFactor,
+    turnSpeed,
+  } = params;
+
+  const turning = turnInput !== 0;
+  const moving = forwardInput !== 0;
+  const nextYaw = normalizeAngle(yaw + turnInput * turnSpeed * dt);
+
+  if (!moving) {
+    return { nextX: x, nextZ: z, nextYaw, moving: false, turning };
+  }
+
+  const speed =
+    forwardInput > 0
+      ? running
+        ? runSpeed
+        : walkSpeed
+      : -(running ? runSpeed * 0.85 : walkSpeed * backwardSpeedFactor);
+
+  return {
+    nextX: x + Math.sin(nextYaw) * speed * dt,
+    nextZ: z + Math.cos(nextYaw) * speed * dt,
+    nextYaw,
+    moving: true,
+    turning,
+  };
+}
+

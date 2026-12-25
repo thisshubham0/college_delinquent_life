@@ -45,6 +45,9 @@ export interface InteractableDef {
   y: number;
   z: number;
   seatYaw?: number;
+  benchId?: string;
+  standX?: number;
+  standZ?: number;
   description?: string;
   refId?: string;
 }

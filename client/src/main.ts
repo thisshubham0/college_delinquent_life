@@ -457,7 +457,15 @@ function enterRoomUI(code: string): void {
   chatPanelEl.classList.remove('hidden');
   roomCodeTextEl.textContent = code;
   roomCountTextEl.textContent = `1/${MAX_PLAYERS}`;
-  net.sendMove(controller.state.x, controller.state.z, controller.state.yaw, controller.state.action, true);
+  net.sendMove(
+    controller.state.x,
+    controller.state.z,
+    controller.state.yaw,
+    controller.state.action,
+    true,
+    controller.state.y,
+    controller.state.seatId
+  );
 }
 
 function exitRoomToLobby(alertMessage?: string): void {
@@ -537,6 +545,18 @@ const controller = new PlayerController(
       void world.preloadAround(controller.state.x, controller.state.z);
       net.sendFastTravel('hostel');
     },
+    isSeatOccupied: (seatId) => latestFriends.some((f) => f.seatId === seatId),
+    onRequestSit: (item) => {
+      if (!net.isConnected) return false;
+      net.sendSitRequest(item.id, item.benchId);
+      return true;
+    },
+    onStandUp: () => {
+      if (net.isConnected) {
+        net.sendStandUp();
+      }
+    },
+    onWarn: (message) => showToast(message, 'warn'),
   }
 );
 
@@ -580,6 +600,12 @@ const net = new GameNetworkClient({
     } else {
       remotePlayers.applyAvatar(sessionId, avatar);
     }
+  },
+  onSeatAssigned: (seat) => {
+    controller.applySeat(seat);
+  },
+  onSeatDenied: () => {
+    controller.clearSeatIfDenied();
   },
   onToast: ({ text, tone }) => {
     showToast(text, tone);
@@ -997,7 +1023,15 @@ function animate(): void {
   world.updateNpcs(dt);
 
   if (net.isConnected && lobbyOverlayEl.classList.contains('hidden')) {
-    net.sendMove(controller.state.x, controller.state.z, controller.state.yaw, controller.state.action);
+    net.sendMove(
+      controller.state.x,
+      controller.state.z,
+      controller.state.yaw,
+      controller.state.action,
+      false,
+      controller.state.y,
+      controller.state.seatId
+    );
   }
 
   applyDayNightLighting(

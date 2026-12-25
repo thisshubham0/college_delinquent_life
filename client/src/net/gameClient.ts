@@ -11,6 +11,7 @@ import {
   type QuizSubmissionResult,
   type RemotePlayerSnapshot,
   type RoomLookupResponse,
+  type SeatNode,
 } from '@campus-life/shared';
 
 const SESSION_KEY_TOKEN = 'campus_reconnect_token';
@@ -58,6 +59,8 @@ export interface NetworkCallbacks {
   onQuestSync?: (quests: Record<string, QuestProgressRecord>) => void;
   onQuizResult?: (result: QuizSubmissionResult) => void;
   onAvatarSync?: (payload: { sessionId: string; avatar: AvatarConfig }) => void;
+  onSeatAssigned?: (seat: SeatNode) => void;
+  onSeatDenied?: (reason: string) => void;
   onToast?: (payload: { text: string; tone: 'info' | 'success' | 'warn' }) => void;
   onTeleported: (payload: { x: number; z: number; yaw: number; targetId: FastTravelPayload['targetId'] }) => void;
   onDuplicateLogin: (message: string) => void;
@@ -74,6 +77,7 @@ interface RawPlayer {
   z: number;
   yaw: number;
   action: string;
+  seatId?: string;
   shirtColor: number;
   connected: boolean;
   energy: number;
@@ -210,6 +214,7 @@ export class GameNetworkClient {
           z: p.z,
           yaw: p.yaw,
           action: (['idle', 'walk', 'run', 'sit'].includes(p.action) ? p.action : 'idle') as PlayerAction,
+          seatId: p.seatId || '',
           shirtColor: p.shirtColor,
           connected: p.connected,
           stats: {
@@ -246,6 +251,16 @@ export class GameNetworkClient {
       }
     });
 
+    room.onMessage('seat_assigned', (seat: SeatNode) => {
+      if (seat?.seatId) {
+        this.callbacks.onSeatAssigned?.(seat);
+      }
+    });
+
+    room.onMessage('seat_denied', (payload: { reason?: string }) => {
+      this.callbacks.onSeatDenied?.(payload?.reason ?? 'All spots on this bench are occupied.');
+    });
+
     room.onMessage('toast', (payload: { text: string; tone?: 'info' | 'success' | 'warn' }) => {
       if (payload?.text) {
         this.callbacks.onToast?.({ text: payload.text, tone: payload.tone ?? 'info' });
@@ -277,13 +292,29 @@ export class GameNetworkClient {
     });
   }
 
-  sendMove(x: number, z: number, yaw: number, action: PlayerAction, force = false): void {
+  sendMove(
+    x: number,
+    z: number,
+    yaw: number,
+    action: PlayerAction,
+    force = false,
+    y = 0,
+    seatId = ''
+  ): void {
     if (!this.room) return;
     const now = performance.now();
     if (!force && now - this.lastSendAt < 50) return;
     this.lastSendAt = now;
-    const payload: MovePayload = { x, z, yaw, action, seq: ++this.seq };
+    const payload: MovePayload = { x, y, z, yaw, action, seq: ++this.seq, seatId };
     this.room.send('move', payload);
+  }
+
+  sendSitRequest(seatId: string, benchId?: string): void {
+    this.room?.send('sit_request', { seatId, benchId });
+  }
+
+  sendStandUp(): void {
+    this.room?.send('stand_up', {});
   }
 
   sendFastTravel(targetId: FastTravelPayload['targetId']): void {

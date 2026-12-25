@@ -25,13 +25,14 @@ npm run dev
 - Server & Health check: `http://localhost:2567/health`
 
 ## Controls
-- `W A S D` / Arrow keys — Walk
+- `W` / `S` (or `Up` / `Down`) — Move forward / backward in the direction your character faces
+- `A` / `D` (or `Left` / `Right`) — Turn left / right (camera smoothly follows behind automatically)
 - `Shift` — Run
-- `Mouse drag` — Orbit camera (`double-click` canvas for optional pointer lock)
+- `Mouse drag` — Free orbit camera (`double-click` canvas for optional pointer lock)
 - `Scroll wheel` — Zoom camera
-- `E` — Interact (bed, study desk, canteen, food stalls, cars, NPCs, faculty quizzes)
+- `E` — Interact (sit on discrete bench spots, bed, study desk, canteen, food stalls, cars, NPCs, faculty quizzes)
 - `I` — Open Bag / Inventory
-- `Space` or `WASD` while seated — Stand up
+- `Space` or move while seated — Stand up cleanly in front of the bench
 - `R` — Reset back to Hostel Room 204
 
 ## Local (LAN) Play on Same Wi-Fi or Phone Hotspot

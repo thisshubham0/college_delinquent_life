@@ -13,6 +13,7 @@ import {
   SHOPS,
   STARTING_GAME_HOUR,
   STARTING_STATS,
+  buildAllCampusSeatNodes,
   clamp,
   getOutfitColors,
   sanitizeDisplayName,
@@ -23,6 +24,7 @@ import {
   type PlayerAction,
   type PlayerStats,
   type QuestProgressRecord,
+  type SeatNode,
   type ShopDef,
 } from '@campus-life/shared';
 import { getRepository } from '../storage/index.js';
@@ -39,6 +41,7 @@ export const PlayerState = schema(
     z: t.number().default(70),
     yaw: t.number().default(Math.PI * 0.5),
     action: t.string().default('idle'),
+    seatId: t.string().default(''),
     shirtColor: t.number().default(PLAYER_JACKET_COLORS[0]),
     connected: t.boolean().default(true),
     energy: t.number().default(STARTING_STATS.energy),
@@ -70,8 +73,15 @@ let sharedFastTravel: FastTravelLookup = {
   'showroom-hub': { x: -646.6, z: -545.5, yaw: 0 },
 };
 
+let sharedSeats = new Map<string, SeatNode>(
+  buildAllCampusSeatNodes(sharedFastTravel.college.x, sharedFastTravel.college.z).map((s) => [s.seatId, s])
+);
+
 export function setServerFastTravel(lookup: Partial<FastTravelLookup>): void {
   sharedFastTravel = { ...sharedFastTravel, ...lookup };
+  sharedSeats = new Map<string, SeatNode>(
+    buildAllCampusSeatNodes(sharedFastTravel.college.x, sharedFastTravel.college.z).map((s) => [s.seatId, s])
+  );
 }
 
 interface AuthSessionInfo {
@@ -87,6 +97,7 @@ export class CampusRoom extends Room<{ state: InstanceType<typeof CampusState> }
   private readonly accountToSession = new Map<string, string>();
   private readonly lastMoveAt = new Map<string, number>();
   private readonly lastClassAt = new Map<string, number>();
+  private readonly seatOwners = new Map<string, string>();
   private readonly inventories = new Map<string, Record<string, number>>();
   private readonly questProgress = new Map<string, Record<string, QuestProgressRecord>>();
   private readonly avatars = new Map<string, AvatarConfig>();
@@ -161,6 +172,36 @@ export class CampusRoom extends Room<{ state: InstanceType<typeof CampusState> }
     client.send('toast', { text, tone });
   }
 
+  private releaseSeat(sessionId: string, moveToStand = false): void {
+    const player = this.state.players.get(sessionId);
+    let ownedSeatId = player?.seatId || '';
+    if (!ownedSeatId) {
+      for (const [sid, owner] of this.seatOwners) {
+        if (owner === sessionId) {
+          ownedSeatId = sid;
+          break;
+        }
+      }
+    }
+    if (!ownedSeatId) return;
+
+    if (this.seatOwners.get(ownedSeatId) === sessionId) {
+      this.seatOwners.delete(ownedSeatId);
+    }
+    const seat = sharedSeats.get(ownedSeatId);
+    if (player) {
+      player.seatId = '';
+      if (moveToStand && seat) {
+        player.x = seat.standX;
+        player.y = 0;
+        player.z = seat.standZ;
+        player.action = 'idle';
+      } else if (player.action !== 'sit') {
+        player.y = 0;
+      }
+    }
+  }
+
   override onCreate(options?: { roomCode?: string }): void {
     this.setState(new CampusState());
     this.roomCode = allocateRoomCode(this.roomId, options?.roomCode);
@@ -227,10 +268,71 @@ export class CampusRoom extends Room<{ state: InstanceType<typeof CampusState> }
         this.dirtyPlayers.add(client.sessionId);
       }
 
+      // Leaving a bench via walking frees the reserved seat node immediately
+      if (player.seatId && (payload.action !== 'sit' || dist > 0.35)) {
+        this.releaseSeat(client.sessionId, false);
+      }
+
       player.x = nextX;
       player.z = nextZ;
+      player.y =
+        player.seatId && Number.isFinite(payload.y)
+          ? clamp(payload.y as number, 0, 0.5)
+          : 0;
       if (Number.isFinite(payload.yaw)) player.yaw = payload.yaw;
       if (VALID_ACTIONS.has(payload.action)) player.action = payload.action;
+    });
+
+    // Authoritative bench seating (one player per discrete seat node — never merge!)
+    this.onMessage('sit_request', (client, payload: { seatId?: string; benchId?: string }) => {
+      const player = this.state.players.get(client.sessionId);
+      if (!player) return;
+
+      let chosen: SeatNode | null = null;
+      if (payload?.seatId) {
+        const direct = sharedSeats.get(payload.seatId);
+        const owner = direct ? this.seatOwners.get(direct.seatId) : undefined;
+        if (direct && (!owner || owner === client.sessionId)) {
+          chosen = direct;
+        }
+      }
+      if (!chosen) {
+        const targetBenchId =
+          payload?.benchId || (payload?.seatId ? sharedSeats.get(payload.seatId)?.benchId : undefined);
+        for (const candidate of sharedSeats.values()) {
+          if (targetBenchId && candidate.benchId !== targetBenchId) continue;
+          const owner = this.seatOwners.get(candidate.seatId);
+          if (!owner || owner === client.sessionId) {
+            chosen = candidate;
+            break;
+          }
+        }
+      }
+
+      if (!chosen) {
+        const msg = 'All spots on this bench are currently occupied.';
+        this.sendToast(client, msg, 'warn');
+        client.send('seat_denied', { reason: msg });
+        return;
+      }
+
+      this.releaseSeat(client.sessionId, false);
+      this.seatOwners.set(chosen.seatId, client.sessionId);
+      player.seatId = chosen.seatId;
+      player.x = chosen.x;
+      player.y = chosen.y;
+      player.z = chosen.z;
+      player.yaw = chosen.seatYaw;
+      player.action = 'sit';
+      this.lastMoveAt.set(client.sessionId, Date.now());
+      client.send('seat_assigned', chosen);
+    });
+
+    this.onMessage('stand_up', (client) => {
+      const player = this.state.players.get(client.sessionId);
+      if (!player) return;
+      this.releaseSeat(client.sessionId, true);
+      this.lastMoveAt.set(client.sessionId, Date.now());
     });
 
     // Server-validated fast travel
@@ -239,12 +341,14 @@ export class CampusRoom extends Room<{ state: InstanceType<typeof CampusState> }
       if (!player || !payload?.targetId) return;
       const dest = sharedFastTravel[payload.targetId];
       if (!dest) return;
+      this.releaseSeat(client.sessionId, false);
       const offset = ((this.slotCounter - 1) % 4) * 0.8;
       const arriveDx = payload.targetId === 'showroom-hub' ? -8.0 : 0;
       const arriveDz = payload.targetId === 'showroom-hub' ? -4.5 : 0;
       const arriveYaw =
         payload.targetId === 'showroom-hub' || payload.targetId === 'food-street' ? Math.PI : dest.yaw;
       player.x = dest.x + arriveDx + offset;
+      player.y = 0;
       player.z = dest.z + arriveDz;
       player.yaw = arriveYaw;
       player.action = 'idle';
@@ -626,6 +730,7 @@ export class CampusRoom extends Room<{ state: InstanceType<typeof CampusState> }
       }
     }
 
+    this.releaseSeat(client.sessionId, false);
     if (this.accountToSession.get(player.accountId) === client.sessionId) {
       this.accountToSession.delete(player.accountId);
     }

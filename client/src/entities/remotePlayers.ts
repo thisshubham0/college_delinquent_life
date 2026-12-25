@@ -17,6 +17,7 @@ interface RemoteAvatar {
   labelSprite: THREE.Sprite;
   labelTexture: THREE.CanvasTexture;
   targetX: number;
+  targetY: number;
   targetZ: number;
   targetYaw: number;
   action: PlayerAction;
@@ -71,6 +72,7 @@ export class RemotePlayersManager {
       const existing = this.avatars.get(p.sessionId);
       if (existing) {
         existing.targetX = p.x;
+        existing.targetY = p.y;
         existing.targetZ = p.z;
         existing.targetYaw = p.yaw;
         existing.action = p.action;
@@ -79,7 +81,7 @@ export class RemotePlayersManager {
         existing.labelSprite.material.opacity = p.connected ? 1 : 0.45;
       } else {
         const rig = createPlayerRig({ shirtColor: p.shirtColor });
-        rig.root.position.set(p.x, 0, p.z);
+        rig.root.position.set(p.x, p.y, p.z);
         rig.root.rotation.y = p.yaw;
         const { sprite, texture } = makeNameplate(p.displayName, p.shirtColor);
         rig.root.add(sprite);
@@ -93,6 +95,7 @@ export class RemotePlayersManager {
           labelSprite: sprite,
           labelTexture: texture,
           targetX: p.x,
+          targetY: p.y,
           targetZ: p.z,
           targetYaw: p.yaw,
           action: p.action,
@@ -118,9 +121,10 @@ export class RemotePlayersManager {
       const dist = Math.hypot(av.targetX - pos.x, av.targetZ - pos.z);
       if (dist > 30) {
         // Snap cleanly on fast-travel teleports
-        pos.set(av.targetX, 0, av.targetZ);
+        pos.set(av.targetX, av.targetY, av.targetZ);
       } else {
         pos.x = lerp(pos.x, av.targetX, alpha);
+        pos.y = lerp(pos.y, av.targetY, alpha);
         pos.z = lerp(pos.z, av.targetZ, alpha);
       }
       av.rig.root.rotation.y = lerpAngle(av.rig.root.rotation.y, av.targetYaw, alpha);

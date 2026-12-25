@@ -31,10 +31,12 @@ export interface JoinRoomOptions {
 
 export interface MovePayload {
   x: number;
+  y?: number;
   z: number;
   yaw: number;
   action: PlayerAction;
   seq: number;
+  seatId?: string;
 }
 
 export interface FastTravelPayload {
@@ -60,6 +62,7 @@ export interface RemotePlayerSnapshot {
   z: number;
   yaw: number;
   action: PlayerAction;
+  seatId?: string;
   shirtColor: number;
   connected: boolean;
   stats: PlayerStats;
