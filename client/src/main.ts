@@ -13,9 +13,11 @@ import {
   STARTING_STATS,
   formatGameClock,
   getActiveTimetableSlot,
+  isGenericOrEmailDisplayName,
   isValidRoomCode,
   localMetersToLatLon,
   normalizeRoomCode,
+  resolvePreferredDisplayName,
   sanitizeDisplayName,
   type AvatarConfig,
   type FastTravelPoint,
@@ -330,6 +332,10 @@ bagBtn.addEventListener('click', openInventoryModal);
 
 const avatarModal = new AvatarCustomizerModal({
   getUserId: () => activeAuth?.userId ?? null,
+  getDisplayName: () => {
+    const saved = localStorage.getItem('campus_display_name') ?? '';
+    return sanitizeDisplayName(playerNameInput.value || saved || 'Student');
+  },
   getCurrentConfig: () => currentAvatar,
   isSupabaseOnline: () => isSupabaseConfigured && Boolean(activeAuth),
   onApplyLocal: (config, localUrl) => {
@@ -345,6 +351,17 @@ const avatarModal = new AvatarCustomizerModal({
         config.isPreset ? 'Preset character applied locally.' : 'Avatar preview applied! Join a room to persist.',
         'info'
       );
+    }
+  },
+  onSaveDisplayName: (rawName) => {
+    const clean = sanitizeDisplayName(rawName);
+    localStorage.setItem('campus_display_name', clean);
+    playerNameInput.value = clean;
+    if (activeAuth) activeAuth.displayName = clean;
+    if (net.isConnected) {
+      net.sendSetDisplayName(clean);
+    } else {
+      showToast(`Display name set to ${clean}.`, 'success');
     }
   },
   onDeleteServer: () => {
@@ -568,7 +585,15 @@ const net = new GameNetworkClient({
     roomCountTextEl.textContent = `${players.length}/${MAX_PLAYERS}`;
     if (net.roomCode) roomCodeTextEl.textContent = net.roomCode;
     const self = players.find((p) => p.sessionId === selfSessionId);
-    if (self) renderStats(self.stats);
+    if (self) {
+      renderStats(self.stats);
+      if (self.displayName && !isGenericOrEmailDisplayName(self.displayName, activeAuth?.email)) {
+        if (playerNameInput.value !== self.displayName) {
+          playerNameInput.value = self.displayName;
+        }
+        localStorage.setItem('campus_display_name', self.displayName);
+      }
+    }
   },
   onGameHour: (hour) => {
     currentGameHour = hour;
@@ -645,7 +670,15 @@ function syncAuthUI(): void {
     signedInBarEl.classList.remove('hidden');
     signedInEmailEl.textContent = activeAuth.email;
     roomEntryBoxEl.classList.remove('hidden');
-    playerNameInput.value = activeAuth.displayName;
+    const preferredName = resolvePreferredDisplayName({
+      requested: localStorage.getItem('campus_display_name') ?? undefined,
+      savedProfile: playerNameInput.value || undefined,
+      authMetadata: activeAuth.displayName || undefined,
+      email: activeAuth.email,
+    });
+    if (preferredName && preferredName !== 'Student') {
+      playerNameInput.value = preferredName;
+    }
   } else {
     authBoxEl.classList.remove('hidden');
     signedInBarEl.classList.add('hidden');
@@ -674,7 +707,12 @@ authForm.addEventListener('submit', async (e) => {
   clearLobbyAlert();
   const email = authEmailInput.value.trim();
   const password = authPasswordInput.value;
-  const fallbackName = email.split('@')[0] || 'Student';
+  const fallbackName = resolvePreferredDisplayName({
+    requested: playerNameInput.value || undefined,
+    savedProfile: localStorage.getItem('campus_display_name') ?? undefined,
+    authMetadata: email.split('@')[0] || 'Student',
+    email,
+  });
   authSubmitBtn.disabled = true;
   try {
     if (authMode === 'signin') {

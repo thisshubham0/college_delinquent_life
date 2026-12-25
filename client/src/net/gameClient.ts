@@ -317,6 +317,10 @@ export class GameNetworkClient {
     this.room?.send('stand_up', {});
   }
 
+  sendSetDisplayName(displayName: string): void {
+    this.room?.send('set_display_name', { displayName });
+  }
+
   sendFastTravel(targetId: FastTravelPayload['targetId']): void {
     if (!this.room) return;
     this.room.send('fast_travel', { targetId });

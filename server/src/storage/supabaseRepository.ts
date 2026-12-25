@@ -127,6 +127,17 @@ export class SupabasePlayerRepository implements PlayerRepository {
     }
   }
 
+  async updateDisplayName(userId: string, displayName: string): Promise<string> {
+    const clean = sanitizeDisplayName(displayName);
+    const { error } = await this.admin
+      .from('profiles')
+      .upsert({ id: userId, display_name: clean });
+    if (error) {
+      console.error(`[Supabase] Failed updating display_name for ${userId}:`, error.message);
+    }
+    return clean;
+  }
+
   async setInventoryItem(userId: string, itemId: string, qty: number): Promise<void> {
     if (qty <= 0) {
       const { error } = await this.admin

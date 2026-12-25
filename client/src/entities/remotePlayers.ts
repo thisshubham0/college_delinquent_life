@@ -71,6 +71,16 @@ export class RemotePlayersManager {
 
       const existing = this.avatars.get(p.sessionId);
       if (existing) {
+        if (existing.displayName !== p.displayName) {
+          existing.rig.root.remove(existing.labelSprite);
+          existing.labelTexture.dispose();
+          existing.labelSprite.material.dispose();
+          const { sprite, texture } = makeNameplate(p.displayName, p.shirtColor);
+          existing.rig.root.add(sprite);
+          existing.labelSprite = sprite;
+          existing.labelTexture = texture;
+          existing.displayName = p.displayName;
+        }
         existing.targetX = p.x;
         existing.targetY = p.y;
         existing.targetZ = p.z;

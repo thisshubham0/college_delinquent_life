@@ -320,14 +320,16 @@ export function createPlayerRig(appearance: PlayerAppearance = {}): PlayerRig {
       head.rotation.x = action === 'run' ? -0.08 : 0;
     } else if (action === 'sit') {
       phase += dt * 1.4;
-      leftLeg.rotation.x += (-1.45 - leftLeg.rotation.x) * smooth;
-      rightLeg.rotation.x += (-1.45 - rightLeg.rotation.x) * smooth;
+      contactShadow.visible = false;
+      leftLeg.rotation.x += (-Math.PI / 2 - leftLeg.rotation.x) * smooth;
+      rightLeg.rotation.x += (-Math.PI / 2 - rightLeg.rotation.x) * smooth;
       leftArm.rotation.x += (-0.32 - leftArm.rotation.x) * smooth;
       rightArm.rotation.x += (-0.32 - rightArm.rotation.x) * smooth;
       body.position.y += (-0.34 - body.position.y) * smooth;
       body.rotation.x += (0 - body.rotation.x) * smooth;
       head.rotation.x += (Math.sin(phase) * 0.025 - head.rotation.x) * smooth;
     } else {
+      contactShadow.visible = true;
       phase += dt * 2.1;
       leftLeg.rotation.x += (0 - leftLeg.rotation.x) * smooth;
       rightLeg.rotation.x += (0 - rightLeg.rotation.x) * smooth;

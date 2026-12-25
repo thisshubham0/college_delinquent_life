@@ -5,6 +5,7 @@ import {
   HAIR_STYLES,
   OUTFIT_PRESETS,
   SKIN_TONES,
+  sanitizeDisplayName,
   type AvatarConfig,
 } from '@campus-life/shared';
 import { createPlayerRig } from '../entities/playerModel.js';
@@ -17,10 +18,12 @@ import { uploadCroppedFaceTexture } from '../avatar/avatarStorage.js';
 
 export interface AvatarModalCallbacks {
   getUserId: () => string | null;
+  getDisplayName: () => string;
   getCurrentConfig: () => AvatarConfig;
   isSupabaseOnline: () => boolean;
   onApplyLocal: (config: AvatarConfig, localFaceDataUrl: string | null) => void;
   onSaveServer: (config: AvatarConfig) => void;
+  onSaveDisplayName: (displayName: string) => void;
   onDeleteServer: () => void;
   onToast: (text: string, tone: 'info' | 'success' | 'warn') => void;
 }
@@ -31,6 +34,7 @@ export class AvatarCustomizerModal {
   private readonly statusEl: HTMLElement;
   private readonly consentCheck: HTMLInputElement;
   private readonly fileInput: HTMLInputElement;
+  private readonly nameInput: HTMLInputElement;
   private readonly cb: AvatarModalCallbacks;
 
   private draft: AvatarConfig;
@@ -82,6 +86,11 @@ export class AvatarCustomizerModal {
 
           <div class="avatar-controls-col">
             <div>
+              <label class="field-label" for="av-display-name">Display Name</label>
+              <input id="av-display-name" class="text-input" type="text" maxlength="20" placeholder="Your character name" autocomplete="nickname" />
+            </div>
+
+            <div>
               <div class="field-label">Face Alignment</div>
               <label class="slider-row"><span>Horizontal</span><input id="av-off-x" type="range" min="-0.3" max="0.3" step="0.01" value="0" /></label>
               <label class="slider-row"><span>Vertical</span><input id="av-off-y" type="range" min="-0.3" max="0.3" step="0.01" value="0" /></label>
@@ -126,6 +135,7 @@ export class AvatarCustomizerModal {
     this.statusEl = this.overlay.querySelector('#av-status') as HTMLElement;
     this.consentCheck = this.overlay.querySelector('#av-consent-check') as HTMLInputElement;
     this.fileInput = this.overlay.querySelector('#av-photo-input') as HTMLInputElement;
+    this.nameInput = this.overlay.querySelector('#av-display-name') as HTMLInputElement;
 
     this.buildControls();
     this.bindEvents();
@@ -337,6 +347,10 @@ export class AvatarCustomizerModal {
     };
     this.cb.onApplyLocal(finalConfig, this.localFaceDataUrl ?? finalConfig.signedFaceUrl ?? null);
     this.cb.onSaveServer(finalConfig);
+    const trimmedName = this.nameInput.value.trim();
+    if (trimmedName.length > 0) {
+      this.cb.onSaveDisplayName(sanitizeDisplayName(trimmedName));
+    }
     this.close();
   }
 
@@ -401,6 +415,7 @@ export class AvatarCustomizerModal {
     (this.overlay.querySelector('#av-off-x') as HTMLInputElement).value = String(this.draft.alignment.offsetX);
     (this.overlay.querySelector('#av-off-y') as HTMLInputElement).value = String(this.draft.alignment.offsetY);
     (this.overlay.querySelector('#av-zoom') as HTMLInputElement).value = String(this.draft.alignment.zoom);
+    this.nameInput.value = this.cb.getDisplayName();
     this.overlay.classList.remove('hidden');
     this.isOpen = true;
     this.syncPreview();

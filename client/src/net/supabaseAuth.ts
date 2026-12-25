@@ -32,8 +32,8 @@ function summarize(session: Session | null): AuthSessionSummary | null {
   if (!session?.user) return null;
   const metaName =
     typeof session.user.user_metadata?.display_name === 'string'
-      ? session.user.user_metadata.display_name
-      : session.user.email?.split('@')[0] ?? 'Student';
+      ? session.user.user_metadata.display_name.trim()
+      : '';
   return {
     userId: session.user.id,
     email: session.user.email ?? '',

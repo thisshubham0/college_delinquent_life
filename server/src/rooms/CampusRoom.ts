@@ -16,6 +16,8 @@ import {
   buildAllCampusSeatNodes,
   clamp,
   getOutfitColors,
+  isGenericOrEmailDisplayName,
+  resolvePreferredDisplayName,
   sanitizeDisplayName,
   type AvatarConfig,
   type FastTravelPayload,
@@ -86,7 +88,8 @@ export function setServerFastTravel(lookup: Partial<FastTravelLookup>): void {
 
 interface AuthSessionInfo {
   userId: string;
-  displayName?: string;
+  metadataDisplayName?: string;
+  email?: string;
   isGuest: boolean;
 }
 
@@ -115,7 +118,8 @@ export class CampusRoom extends Room<{ state: InstanceType<typeof CampusState> }
       }
       return {
         userId: verified.userId,
-        displayName: verified.displayName ?? options?.displayName,
+        metadataDisplayName: verified.displayName,
+        email: verified.email,
         isGuest: false,
       };
     }
@@ -126,7 +130,7 @@ export class CampusRoom extends Room<{ state: InstanceType<typeof CampusState> }
         : `guest_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
     return {
       userId: rawAccount,
-      displayName: options?.displayName,
+      metadataDisplayName: options?.displayName,
       isGuest: true,
     };
   }
@@ -562,6 +566,17 @@ export class CampusRoom extends Room<{ state: InstanceType<typeof CampusState> }
       }
     });
 
+    // Authoritative display name update (persists to profiles.display_name and syncs via PlayerState)
+    this.onMessage('set_display_name', async (client, payload: { displayName?: string }) => {
+      const player = this.state.players.get(client.sessionId);
+      if (!player || typeof payload?.displayName !== 'string') return;
+      const cleanName = sanitizeDisplayName(payload.displayName);
+      if (cleanName === player.displayName) return;
+      await getRepository().updateDisplayName(player.accountId, cleanName);
+      player.displayName = cleanName;
+      this.sendToast(client, `Display name updated to ${cleanName}.`, 'success');
+    });
+
     // Save custom avatar appearance & storage path (never raw camera frames!)
     this.onMessage('save_avatar', async (client, payload: Partial<AvatarConfig>) => {
       const player = this.state.players.get(client.sessionId);
@@ -627,7 +642,11 @@ export class CampusRoom extends Room<{ state: InstanceType<typeof CampusState> }
 
   override async onJoin(client: Client, options?: JoinRoomOptions, auth?: AuthSessionInfo): Promise<void> {
     const accountId = auth?.userId ?? options?.accountId ?? client.sessionId;
-    const displayName = sanitizeDisplayName(auth?.displayName ?? options?.displayName ?? 'Student');
+    const initialFallback = resolvePreferredDisplayName({
+      requested: options?.displayName,
+      authMetadata: auth?.metadataDisplayName,
+      email: auth?.email,
+    });
 
     // Duplicate login handling
     const existingSessionId = this.accountToSession.get(accountId);
@@ -640,6 +659,7 @@ export class CampusRoom extends Room<{ state: InstanceType<typeof CampusState> }
         });
         oldClient.leave(CloseCode.CONSENTED, 'Duplicate login');
       }
+      this.releaseSeat(existingSessionId, false);
       this.state.players.delete(existingSessionId);
       this.inventories.delete(existingSessionId);
       this.questProgress.delete(existingSessionId);
@@ -660,9 +680,22 @@ export class CampusRoom extends Room<{ state: InstanceType<typeof CampusState> }
     };
 
     const [saved, savedAvatar] = await Promise.all([
-      getRepository().loadOrCreatePlayer(accountId, displayName, defaultSpawn),
+      getRepository().loadOrCreatePlayer(accountId, initialFallback, defaultSpawn),
       getRepository().loadAvatar(accountId),
     ]);
+
+    const displayName = resolvePreferredDisplayName({
+      requested: options?.displayName,
+      savedProfile: saved.displayName,
+      authMetadata: auth?.metadataDisplayName,
+      email: auth?.email,
+    });
+    if (
+      displayName !== saved.displayName &&
+      !isGenericOrEmailDisplayName(displayName, auth?.email)
+    ) {
+      await getRepository().updateDisplayName(accountId, displayName);
+    }
 
     const p = new PlayerState();
     p.sessionId = client.sessionId;

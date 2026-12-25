@@ -51,8 +51,11 @@ export const CAMPUS_BENCH_DEFS: readonly BenchDef[] = [
   },
 ] as const;
 
-/** Local seat height offset so seated character thighs rest cleanly on the wooden plank (top y ≈ 0.59). */
-export const BENCH_SEAT_PLAYER_Y = 0.22;
+/**
+ * Local seat height offset so horizontal seated thighs (hip 0.44 - thigh half-thickness 0.11 = 0.33)
+ * rest flush on top of the bench cushion (plank top 0.59 + cushion 0.0325 = 0.6225 -> 0.295 + 0.33 = 0.625).
+ */
+export const BENCH_SEAT_PLAYER_Y = 0.295;
 /** Local +Z offset on the seat plank so the player's back rests ahead of the backrest (-0.24). */
 export const BENCH_SEAT_LOCAL_Z = 0.06;
 /** Local +Z distance where players pop out cleanly outside the bench box collider when standing up. */

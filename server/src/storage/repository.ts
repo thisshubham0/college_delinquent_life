@@ -39,6 +39,7 @@ export interface PlayerRepository {
   verifyAccessToken(token: string): Promise<VerifiedAuthUser | null>;
   loadOrCreatePlayer(userId: string, fallbackName: string, defaultSpawn: { x: number; z: number; yaw: number }): Promise<SavedPlayerRecord>;
   savePlayerState(userId: string, state: { x: number; y: number; z: number; yaw: number; stats: PlayerStats }): Promise<void>;
+  updateDisplayName(userId: string, displayName: string): Promise<string>;
   setInventoryItem(userId: string, itemId: string, qty: number): Promise<void>;
   saveQuestProgress(userId: string, questId: string, status: 'not_started' | 'in_progress' | 'completed', score: number): Promise<void>;
   recordTransaction(tx: TransactionRecord): Promise<void>;
@@ -98,6 +99,16 @@ export class InMemoryPlayerRepository implements PlayerRepository {
     rec.yaw = state.yaw;
     rec.stats = { ...state.stats };
     rec.updatedAt = new Date().toISOString();
+  }
+
+  async updateDisplayName(userId: string, displayName: string): Promise<string> {
+    const clean = sanitizeDisplayName(displayName);
+    const rec = this.records.get(userId);
+    if (rec) {
+      rec.displayName = clean;
+      rec.updatedAt = new Date().toISOString();
+    }
+    return clean;
   }
 
   async setInventoryItem(userId: string, itemId: string, qty: number): Promise<void> {

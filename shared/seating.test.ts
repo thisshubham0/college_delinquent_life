@@ -68,6 +68,9 @@ describe('bench seating nodes and box colliders', () => {
     expect(gap).toBeGreaterThan(MOVEMENT_CONFIG.playerRadius * 2 + 0.15);
     expect(seats[0].seatId).not.toBe(seats[1].seatId);
     expect(seats[0].seatYaw).toBe(west.yaw);
+    // Horizontal thigh bottom (hip 0.44 - half-thickness 0.11 = 0.33) must sit flush on cushion top (0.6225)
+    expect(seats[0].y + 0.33).toBeGreaterThanOrEqual(0.6225);
+    expect(seats[0].y + 0.33).toBeLessThan(0.65);
   });
 
   it('rotates bench box collider tightly and keeps stand-up spots clear', () => {
